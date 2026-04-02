@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UAE VAT Reconciliation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0b1426;
+    --navy-mid: #112040;
+    --navy-card: #14264a;
+    --navy-border: #1e3560;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-dim: #8a6e2f;
+    --white: #f0ece0;
+    --muted: #8a9bb8;
+    --red: #e05a4e;
+    --green: #4caf82;
+    --blue-accent: #3d7fff;
+  }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0b1426 0%, #112040 60%, #0d1d3a 100%);
+    border-bottom: 1px solid var(--navy-border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .uae-flag {
+    display: flex;
+    width: 36px;
+    height: 24px;
+    border-radius: 3px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .flag-red { width: 10px; background: #C12842; }
+  .flag-stripes { flex: 1; display: flex; flex-direction: column; }
+  .flag-green { background: #00732F; flex: 1; }
+  .flag-white { background: #fff; flex: 1; }
+  .flag-black { background: #000; flex: 1; }
+  .header-title { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); }
+  .header-sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+  .vat-rate-badge {
+    background: var(--gold);
+    color: var(--navy);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* PERIOD SELECTOR */
+  .period-bar {
+    background: var(--navy-mid);
+    border-bottom: 1px solid var(--navy-border);
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .period-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+  .period-input {
+    background: var(--navy-card);
+    border: 1px solid var(--navy-border);
+    color: var(--white);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    outline: none;
+  }
+  .period-input:focus { border-color: var(--gold-dim); }
+  .btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--gold); color: var(--navy); }
+  .btn-primary:hover { background: var(--gold-light); }
+  .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold-dim); }
+  .btn-outline:hover { background: rgba(201,168,76,0.1); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid rgba(224,90,78,0.4); font-size: 11px; padding: 5px 10px; }
+  .btn-danger:hover { background: rgba(224,90,78,0.1); }
+
+  /* MAIN LAYOUT */
+  .main { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 24px 32px; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+
+  /* CARD */
+  .card {
+    background: var(--navy-card);
+    border: 1px solid var(--navy-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--navy-border);
+  }
+  .card-title-wrap { display: flex; align-items: center; gap: 10px; }
+  .card-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .icon-output { background: rgba(76,175,130,0.15); }
+  .icon-input { background: rgba(61,127,255,0.15); }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--white); }
+  .card-subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .card-body { padding: 16px 20px; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--navy-border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+  }
+  .upload-zone:hover { border-color: var(--gold-dim); background: rgba(201,168,76,0.03); }
+  .upload-zone.drag-over { border-color: var(--gold); background: rgba(201,168,76,0.07); }
+  .upload-icon { font-size: 24px; margin-bottom: 6px; }
+  .upload-text { font-size: 12px; color: var(--muted); }
+  .upload-text strong { color: var(--gold); cursor: pointer; }
+  input[type="file"] { display: none; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; margin-bottom: 12px; max-height: 280px; overflow-y: auto; }
+  .table-wrap::-webkit-scrollbar { width: 4px; height: 4px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--navy); }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--navy-border); border-radius: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-size: 10px;
+    padding: 8px 10px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--white); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .num { font-family: 'DM Mono', monospace; text-align: right; }
+  .tag-standard { color: var(--green); font-size: 10px; font-family: 'DM Mono', monospace; }
+  .tag-zero { color: var(--muted); font-size: 10px; font-family: 'DM Mono', monospace; }
+  .tag-exempt { color: var(--gold); font-size: 10px; font-family: 'DM Mono', monospace; }
+
+  /* ADD ROW FORM */
+  .add-row-form {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+    margin-top: 12px;
+  }
+  .form-field { display: flex; flex-direction: column; gap: 4px; }
+  .form-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .form-input, .form-select {
+    background: var(--navy);
+    border: 1px solid var(--navy-border);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    outline: none;
+    width: 100%;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--gold-dim); }
+  .form-select option { background: var(--navy-card); }
+  .btn-add {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-add:hover { background: var(--gold-light); }
+
+  /* TOTALS ROW */
+  .section-total {
+    background: rgba(255,255,255,0.03);
+    border-top: 1px solid var(--navy-border);
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .total-label { color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-size: 10px; }
+  .total-value { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .total-vat { color: var(--gold); font-size: 14px; font-weight: 600; font-family: 'DM Mono', monospace; }
+
+  /* SUMMARY PANEL - full width */
+  .summary-wrap { padding: 0 32px 32px; }
+  .summary-card {
+    background: linear-gradient(135deg, #112040 0%, #0d1d3a 100%);
+    border: 1px solid var(--navy-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .summary-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--navy-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .summary-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--gold-light); }
+  .summary-period { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .summary-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+  }
+  @media (max-width: 700px) { .summary-body { grid-template-columns: 1fr; } }
+  .summary-col {
+    padding: 24px 28px;
+    border-right: 1px solid var(--navy-border);
+  }
+  .summary-col:last-child { border-right: none; }
+  .summary-col-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; }
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .summary-line-label { color: var(--muted); }
+  .summary-line-val { font-family: 'DM Mono', monospace; color: var(--white); }
+  .summary-line-val.green { color: var(--green); }
+  .summary-line-val.red { color: var(--red); }
+  .summary-line-val.gold { color: var(--gold-light); }
+  .divider { border: none; border-top: 1px solid var(--navy-border); margin: 10px 0; }
+  .summary-big { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; margin-top: 6px; }
+  .summary-big.payable { color: var(--red); }
+  .summary-big.refund { color: var(--green); }
+  .summary-big.zero { color: var(--muted); }
+  .liability-footer {
+    background: rgba(201,168,76,0.06);
+    border-top: 1px solid rgba(201,168,76,0.2);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .liability-label-wrap { display: flex; align-items: center; gap: 10px; }
+  .liability-icon { font-size: 20px; }
+  .liability-title { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--gold-light); }
+  .liability-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .liability-amount-wrap { text-align: right; }
+  .liability-amount { font-family: 'DM Mono', monospace; font-size: 28px; }
+  .liability-amount.payable { color: var(--red); }
+  .liability-amount.refund { color: var(--green); }
+  .liability-amount.zero { color: var(--muted); }
+  .liability-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; margin-top: 3px; }
+  .liability-tag.payable { color: var(--red); }
+  .liability-tag.refund { color: var(--green); }
+  .liability-tag.zero { color: var(--muted); }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 30px; color: var(--muted); font-size: 12px; }
+  .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+
+  /* DELETE BTN */
+  .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+  .del-btn:hover { color: var(--red); background: rgba(224,90,78,0.1); }
+
+  /* TAX CATEGORY COLORS */
+  .taxable-amount { color: var(--white); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--navy-card);
+    border: 1px solid var(--gold-dim);
+    color: var(--white);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .actions-bar { display: flex; gap: 8px; align-items: center; }
+  .import-hint { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="uae-flag">
+      <div class="flag-red"></div>
+      <div class="flag-stripes">
+        <div class="flag-green"></div>
+        <div class="flag-white"></div>
+        <div class="flag-black"></div>
+      </div>
+    </div>
+    <div>
+      <div class="header-title">UAE VAT Reconciliation</div>
+      <div class="header-sub">Federal Tax Authority · Standard Rate 5%</div>
+    </div>
+  </div>
+  <div class="vat-rate-badge">VAT 5%</div>
+</div>
+
+<div class="period-bar">
+  <span class="period-label">Tax Period</span>
+  <input class="period-input" type="month" id="periodFrom" value="">
+  <span style="color:var(--muted);font-size:13px;">to</span>
+  <input class="period-input" type="month" id="periodTo" value="">
+  <button class="btn btn-primary" onclick="recalculate()">Recalculate</button>
+  <button class="btn btn-outline" onclick="exportCSV()">⬇ Export</button>
+  <button class="btn btn-danger" onclick="clearAll()">✕ Clear All</button>
+</div>
+
+<div class="main">
+  <!-- OUTPUT VAT (SALES) -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-wrap">
+        <div class="card-icon icon-output">📤</div>
+        <div>
+          <div class="card-title">Output VAT — Sales</div>
+          <div class="card-subtitle">VAT collected from customers</div>
+        </div>
+      </div>
+      <div class="actions-bar">
+        <span class="import-hint">CSV / TXT</span>
+        <input type="file" id="salesFile" accept=".csv,.txt" onchange="handleFile(event,'sales')">
+        <button class="btn btn-outline" onclick="document.getElementById('salesFile').click()">⬆ Import</button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="upload-zone" id="salesDrop" ondragover="dragOver(event,'salesDrop')" ondragleave="dragLeave('salesDrop')" ondrop="dropFile(event,'sales')">
+        <div class="upload-icon">📂</div>
+        <div class="upload-text">Drag &amp; drop your <strong>sales export</strong> or click Import above</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Columns: Invoice No, Description, Amount (AED), VAT Rate, VAT Amount</div>
+      </div>
+
+      <div class="table-wrap" id="salesTableWrap">
+        <div class="empty-state" id="salesEmpty"><div class="empty-icon">🧾</div>No sales entries yet</div>
+        <table id="salesTable" style="display:none">
+          <thead>
+            <tr>
+              <th>Invoice No</th>
+              <th>Description</th>
+              <th class="num">Amount (AED)</th>
+              <th>Rate</th>
+              <th class="num">VAT (AED)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="salesBody"></tbody>
+        </table>
+      </div>
+
+      <div class="add-row-form">
+        <div class="form-field">
+          <label class="form-label">Invoice / Ref</label>
+          <input class="form-input" id="s_inv" placeholder="INV-0001">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Description</label>
+          <input class="form-input" id="s_desc" placeholder="Service / Goods">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Amount (AED)</label>
+          <input class="form-input" id="s_amt" type="number" placeholder="0.00" oninput="autoVAT('s')">
+        </div>
+        <div class="form-field">
+          <label class="form-label">VAT Rate</label>
+          <select class="form-select" id="s_rate" onchange="autoVAT('s')">
+            <option value="5">5% Standard</option>
+            <option value="0">0% Zero-Rated</option>
+            <option value="exempt">Exempt</option>
+          </select>
+        </div>
+        <button class="btn-add" onclick="addRow('sales')">+ Add</button>
+      </div>
+    </div>
+
+    <div class="section-total">
+      <div>
+        <div class="total-label">Taxable Sales (AED)</div>
+        <div class="total-value" id="salesTaxable">0.00</div>
+      </div>
+      <div style="text-align:center">
+        <div class="total-label">Zero-rated / Exempt</div>
+        <div class="total-value" id="salesZero">0.00</div>
+      </div>
+      <div style="text-align:right">
+        <div class="total-label">Output VAT (AED)</div>
+        <div class="total-vat" id="outputVAT">0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT VAT (PURCHASES) -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-wrap">
+        <div class="card-icon icon-input">📥</div>
+        <div>
+          <div class="card-title">Input VAT — Purchases</div>
+          <div class="card-subtitle">VAT paid to suppliers (recoverable)</div>
+        </div>
+      </div>
+      <div class="actions-bar">
+        <span class="import-hint">CSV / TXT</span>
+        <input type="file" id="purchFile" accept=".csv,.txt" onchange="handleFile(event,'purchases')">
+        <button class="btn btn-outline" onclick="document.getElementById('purchFile').click()">⬆ Import</button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="upload-zone" id="purchDrop" ondragover="dragOver(event,'purchDrop')" ondragleave="dragLeave('purchDrop')" ondrop="dropFile(event,'purchases')">
+        <div class="upload-icon">📂</div>
+        <div class="upload-text">Drag &amp; drop your <strong>purchase export</strong> or click Import above</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Columns: Invoice No, Description, Amount (AED), VAT Rate, VAT Amount</div>
+      </div>
+
+      <div class="table-wrap" id="purchTableWrap">
+        <div class="empty-state" id="purchEmpty"><div class="empty-icon">🛒</div>No purchase entries yet</div>
+        <table id="purchTable" style="display:none">
+          <thead>
+            <tr>
+              <th>Invoice No</th>
+              <th>Description</th>
+              <th class="num">Amount (AED)</th>
+              <th>Rate</th>
+              <th class="num">VAT (AED)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="purchBody"></tbody>
+        </table>
+      </div>
+
+      <div class="add-row-form">
+        <div class="form-field">
+          <label class="form-label">Invoice / Ref</label>
+          <input class="form-input" id="p_inv" placeholder="PO-0001">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Description</label>
+          <input class="form-input" id="p_desc" placeholder="Supplier / Item">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Amount (AED)</label>
+          <input class="form-input" id="p_amt" type="number" placeholder="0.00" oninput="autoVAT('p')">
+        </div>
+        <div class="form-field">
+          <label class="form-label">VAT Rate</label>
+          <select class="form-select" id="p_rate" onchange="autoVAT('p')">
+            <option value="5">5% Standard</option>
+            <option value="0">0% Zero-Rated</option>
+            <option value="exempt">Exempt</option>
+          </select>
+        </div>
+        <button class="btn-add" onclick="addRow('purchases')">+ Add</button>
+      </div>
+    </div>
+
+    <div class="section-total">
+      <div>
+        <div class="total-label">Taxable Purchases (AED)</div>
+        <div class="total-value" id="purchTaxable">0.00</div>
+      </div>
+      <div style="text-align:center">
+        <div class="total-label">Zero-rated / Exempt</div>
+        <div class="total-value" id="purchZero">0.00</div>
+      </div>
+      <div style="text-align:right">
+        <div class="total-label">Input VAT (AED)</div>
+        <div class="total-vat" id="inputVAT">0.00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="summary-wrap">
+  <div class="summary-card">
+    <div class="summary-header">
+      <div>
+        <div class="summary-title">VAT Return Summary</div>
+        <div class="summary-period" id="summaryPeriod">—</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">FTA VAT Form 201</div>
+    </div>
+
+    <div class="summary-body">
+      <!-- OUTPUT -->
+      <div class="summary-col">
+        <div class="summary-col-title">📤 Output VAT (Collected)</div>
+        <div class="summary-line">
+          <span class="summary-line-label">Standard Rated Sales</span>
+          <span class="summary-line-val" id="sum_stdSales">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">VAT on Standard Sales</span>
+          <span class="summary-line-val green" id="sum_stdSalesVAT">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">Zero-Rated Sales</span>
+          <span class="summary-line-val" id="sum_zeroSales">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">Exempt Sales</span>
+          <span class="summary-line-val" id="sum_exSales">AED 0.00</span>
+        </div>
+        <hr class="divider">
+        <div class="summary-line">
+          <span class="summary-line-label"><strong>Total Output VAT</strong></span>
+          <span class="summary-line-val gold" id="sum_totalOut">AED 0.00</span>
+        </div>
+      </div>
+
+      <!-- INPUT -->
+      <div class="summary-col">
+        <div class="summary-col-title">📥 Input VAT (Recoverable)</div>
+        <div class="summary-line">
+          <span class="summary-line-label">Standard Rated Purchases</span>
+          <span class="summary-line-val" id="sum_stdPurch">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">VAT on Standard Purchases</span>
+          <span class="summary-line-val green" id="sum_stdPurchVAT">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">Zero-Rated Purchases</span>
+          <span class="summary-line-val" id="sum_zeroPurch">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">Exempt Purchases</span>
+          <span class="summary-line-val" id="sum_exPurch">AED 0.00</span>
+        </div>
+        <hr class="divider">
+        <div class="summary-line">
+          <span class="summary-line-label"><strong>Total Input VAT</strong></span>
+          <span class="summary-line-val gold" id="sum_totalIn">AED 0.00</span>
+        </div>
+      </div>
+
+      <!-- BALANCE -->
+      <div class="summary-col">
+        <div class="summary-col-title">⚖️ Net VAT Position</div>
+        <div class="summary-line">
+          <span class="summary-line-label">Output VAT</span>
+          <span class="summary-line-val" id="sum_outRef">AED 0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="summary-line-label">Less: Input VAT</span>
+          <span class="summary-line-val red" id="sum_inRef">(AED 0.00)</span>
+        </div>
+        <hr class="divider">
+        <div class="summary-line">
+          <span class="summary-line-label">Net VAT</span>
+          <div id="sum_net" class="summary-big zero">AED 0.00</div>
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--muted)" id="sum_note">Enter sales and purchases to compute liability.</div>
+      </div>
+    </div>
+
+    <!-- LIABILITY FOOTER -->
+    <div class="liability-footer">
+      <div class="liability-label-wrap">
+        <div class="liability-icon" id="liab_icon">📋</div>
+        <div>
+          <div class="liability-title" id="liab_title">VAT Liability</div>
+          <div class="liability-sub" id="liab_sub">Net VAT payable to / refundable by FTA</div>
+        </div>
+      </div>
+      <div class="liability-amount-wrap">
+        <div class="liability-amount zero" id="liab_amount">AED 0.00</div>
+        <div class="liability-tag zero" id="liab_tag">PENDING CALCULATION</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let salesData = [];
+  let purchData = [];
+
+  // Set default period to current month
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth()+1).padStart(2,'0');
+  document.getElementById('periodFrom').value = `${yyyy}-${mm}`;
+  document.getElementById('periodTo').value = `${yyyy}-${mm}`;
+
+  function fmt(n) { return Number(n).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function fmtAED(n) { return 'AED '+fmt(n); }
+
+  function autoVAT(prefix) {
+    const amt = parseFloat(document.getElementById(prefix+'_amt').value)||0;
+    const rate = document.getElementById(prefix+'_rate').value;
+  }
+
+  function addRow(type) {
+    const prefix = type==='sales'?'s':'p';
+    const inv = document.getElementById(prefix+'_inv').value.trim()||('—');
+    const desc = document.getElementById(prefix+'_desc').value.trim()||'—';
+    const amt = parseFloat(document.getElementById(prefix+'_amt').value)||0;
+    const rate = document.getElementById(prefix+'_rate').value;
+    if(amt===0){showToast('⚠️ Amount cannot be zero');return;}
+    const vatAmt = rate==='exempt'||rate==='0'?0:(amt*0.05);
+    const row = {inv,desc,amt,rate,vatAmt,id:Date.now()};
+    if(type==='sales') salesData.push(row);
+    else purchData.push(row);
+    document.getElementById(prefix+'_inv').value='';
+    document.getElementById(prefix+'_desc').value='';
+    document.getElementById(prefix+'_amt').value='';
+    document.getElementById(prefix+'_rate').value='5';
+    renderTable(type);
+    recalculate();
+    showToast('✓ Row added');
+  }
+
+  function deleteRow(type,id) {
+    if(type==='sales') salesData=salesData.filter(r=>r.id!==id);
+    else purchData=purchData.filter(r=>r.id!==id);
+    renderTable(type);
+    recalculate();
+  }
+
+  function renderTable(type) {
+    const data = type==='sales'?salesData:purchData;
+    const tbody = document.getElementById(type==='sales'?'salesBody':'purchBody');
+    const table = document.getElementById(type==='sales'?'salesTable':'purchTable');
+    const empty = document.getElementById(type==='sales'?'salesEmpty':'purchEmpty');
+    tbody.innerHTML='';
+    if(data.length===0){table.style.display='none';empty.style.display='block';return;}
+    table.style.display='table';empty.style.display='none';
+    data.forEach(r=>{
+      const tr = document.createElement('tr');
+      const tagClass = r.rate==='5'?'tag-standard':r.rate==='0'?'tag-zero':'tag-exempt';
+      const tagLabel = r.rate==='5'?'5% Std':r.rate==='0'?'0% Zero':'Exempt';
+      tr.innerHTML = `
+        <td style="font-family:'DM Mono',monospace;font-size:11px">${r.inv}</td>
+        <td>${r.desc}</td>
+        <td class="num">${fmt(r.amt)}</td>
+        <td><span class="${tagClass}">${tagLabel}</span></td>
+        <td class="num">${fmt(r.vatAmt)}</td>
+        <td><button class="del-btn" onclick="deleteRow('${type}',${r.id})">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function recalculate() {
+    // Sales
+    const stdSales = salesData.filter(r=>r.rate==='5').reduce((a,r)=>a+r.amt,0);
+    const zeroSales = salesData.filter(r=>r.rate==='0').reduce((a,r)=>a+r.amt,0);
+    const exSales = salesData.filter(r=>r.rate==='exempt').reduce((a,r)=>a+r.amt,0);
+    const outVAT = salesData.filter(r=>r.rate==='5').reduce((a,r)=>a+r.vatAmt,0);
+    const totalSalesZE = zeroSales+exSales;
+
+    document.getElementById('salesTaxable').textContent = fmt(stdSales);
+    document.getElementById('salesZero').textContent = fmt(totalSalesZE);
+    document.getElementById('outputVAT').textContent = fmt(outVAT);
+
+    // Purchases
+    const stdPurch = purchData.filter(r=>r.rate==='5').reduce((a,r)=>a+r.amt,0);
+    const zeroPurch = purchData.filter(r=>r.rate==='0').reduce((a,r)=>a+r.amt,0);
+    const exPurch = purchData.filter(r=>r.rate==='exempt').reduce((a,r)=>a+r.amt,0);
+    const inVAT = purchData.filter(r=>r.rate==='5').reduce((a,r)=>a+r.vatAmt,0);
+    const totalPurchZE = zeroPurch+exPurch;
+
+    document.getElementById('purchTaxable').textContent = fmt(stdPurch);
+    document.getElementById('purchZero').textContent = fmt(totalPurchZE);
+    document.getElementById('inputVAT').textContent = fmt(inVAT);
+
+    // Net
+    const net = outVAT - inVAT;
+
+    // Summary panel
+    document.getElementById('sum_stdSales').textContent = fmtAED(stdSales);
+    document.getElementById('sum_stdSalesVAT').textContent = fmtAED(outVAT);
+    document.getElementById('sum_zeroSales').textContent = fmtAED(zeroSales);
+    document.getElementById('sum_exSales').textContent = fmtAED(exSales);
+    document.getElementById('sum_totalOut').textContent = fmtAED(outVAT);
+
+    document.getElementById('sum_stdPurch').textContent = fmtAED(stdPurch);
+    document.getElementById('sum_stdPurchVAT').textContent = fmtAED(inVAT);
+    document.getElementById('sum_zeroPurch').textContent = fmtAED(zeroPurch);
+    document.getElementById('sum_exPurch').textContent = fmtAED(exPurch);
+    document.getElementById('sum_totalIn').textContent = fmtAED(inVAT);
+
+    document.getElementById('sum_outRef').textContent = fmtAED(outVAT);
+    document.getElementById('sum_inRef').textContent = '('+fmtAED(inVAT)+')';
+
+    const netEl = document.getElementById('sum_net');
+    const liabAmt = document.getElementById('liab_amount');
+    const liabTag = document.getElementById('liab_tag');
+    const liabTitle = document.getElementById('liab_title');
+    const liabSub = document.getElementById('liab_sub');
+    const liabIcon = document.getElementById('liab_icon');
+    const noteEl = document.getElementById('sum_note');
+
+    netEl.textContent = fmtAED(Math.abs(net));
+
+    if(salesData.length===0 && purchData.length===0) {
+      netEl.className='summary-big zero';
+      liabAmt.textContent='AED 0.00'; liabAmt.className='liability-amount zero';
+      liabTag.textContent='PENDING CALCULATION'; liabTag.className='liability-tag zero';
+      liabTitle.textContent='VAT Liability'; liabIcon.textContent='📋';
+      liabSub.textContent='Net VAT payable to / refundable by FTA';
+      noteEl.textContent='Enter sales and purchases to compute liability.';
+    } else if(net>0) {
+      netEl.className='summary-big payable';
+      liabAmt.textContent=fmtAED(net); liabAmt.className='liability-amount payable';
+      liabTag.textContent='VAT PAYABLE TO FTA'; liabTag.className='liability-tag payable';
+      liabTitle.textContent='Amount Due to FTA'; liabIcon.textContent='⚠️';
+      liabSub.textContent='Output VAT exceeds Input VAT — remit this amount to the Federal Tax Authority';
+      noteEl.textContent='Output VAT > Input VAT. You owe this amount to the FTA.';
+    } else if(net<0) {
+      netEl.className='summary-big refund';
+      liabAmt.textContent=fmtAED(Math.abs(net)); liabAmt.className='liability-amount refund';
+      liabTag.textContent='VAT REFUND FROM FTA'; liabTag.className='liability-tag refund';
+      liabTitle.textContent='Refund Claimable from FTA'; liabIcon.textContent='✅';
+      liabSub.textContent='Input VAT exceeds Output VAT — claim this refund from the Federal Tax Authority';
+      noteEl.textContent='Input VAT > Output VAT. You may claim a refund from the FTA.';
+    } else {
+      netEl.className='summary-big zero';
+      liabAmt.textContent='AED 0.00'; liabAmt.className='liability-amount zero';
+      liabTag.textContent='NIL — NO PAYMENT DUE'; liabTag.className='liability-tag zero';
+      liabTitle.textContent='Nil VAT Liability'; liabIcon.textContent='✓';
+      liabSub.textContent='Output VAT equals Input VAT — no amount payable or refundable';
+      noteEl.textContent='Output VAT = Input VAT. No payment due.';
+    }
+
+    // Period label
+    const from = document.getElementById('periodFrom').value;
+    const to = document.getElementById('periodTo').value;
+    if(from&&to) {
+      const f = new Date(from+'-01').toLocaleString('en-AE',{month:'long',year:'numeric'});
+      const t = new Date(to+'-01').toLocaleString('en-AE',{month:'long',year:'numeric'});
+      document.getElementById('summaryPeriod').textContent = from===to?`Period: ${f}`:`Period: ${f} — ${t}`;
+    }
+  }
+
+  // CSV import
+  function handleFile(e, type) {
+    const file = e.target.files[0];
+    if(!file) return;
+    parseCSV(file, type);
+    e.target.value='';
+  }
+  function dragOver(e,id){e.preventDefault();document.getElementById(id).classList.add('drag-over');}
+  function dragLeave(id){document.getElementById(id).classList.remove('drag-over');}
+  function dropFile(e,type){
+    e.preventDefault();
+    const id=type==='sales'?'salesDrop':'purchDrop';
+    document.getElementById(id).classList.remove('drag-over');
+    const file=e.dataTransfer.files[0];
+    if(file) parseCSV(file,type);
+  }
+
+  function parseCSV(file,type) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const text = e.target.result;
+      const lines = text.split(/\r?\n/).filter(l=>l.trim());
+      let added=0;
+      lines.forEach((line,i) => {
+        if(i===0 && isNaN(parseFloat(line.split(/[,\t]/)[2]))) return; // skip header
+        const cols = line.split(/[,\t]/);
+        if(cols.length<3) return;
+        const inv = cols[0]?.trim()||'IMP-'+(i+1);
+        const desc = cols[1]?.trim()||'Imported';
+        const amt = parseFloat(cols[2])||0;
+        const rateRaw = (cols[3]||'5').trim().replace('%','');
+        let rate = '5';
+        if(rateRaw==='0'||rateRaw.toLowerCase()==='zero') rate='0';
+        else if(rateRaw.toLowerCase()==='exempt') rate='exempt';
+        const vatAmt = rate==='exempt'||rate==='0'?0:amt*0.05;
+        const vatOverride = parseFloat(cols[4]);
+        const finalVat = !isNaN(vatOverride)?vatOverride:vatAmt;
+        if(amt===0) return;
+        const row={inv,desc,amt,rate,vatAmt:finalVat,id:Date.now()+Math.random()};
+        if(type==='sales') salesData.push(row);
+        else purchData.push(row);
+        added++;
+      });
+      renderTable(type);
+      recalculate();
+      showToast(`✓ Imported ${added} row(s) from ${file.name}`);
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAll() {
+    if(!confirm('Clear all sales and purchases data?')) return;
+    salesData=[]; purchData=[];
+    renderTable('sales'); renderTable('purchases');
+    recalculate();
+    showToast('All data cleared');
+  }
+
+  function exportCSV() {
+    let csv='TYPE,INVOICE,DESCRIPTION,AMOUNT_AED,VAT_RATE,VAT_AED\n';
+    salesData.forEach(r=>{csv+=`Sales,${r.inv},"${r.desc}",${r.amt},${r.rate},${r.vatAmt}\n`;});
+    purchData.forEach(r=>{csv+=`Purchases,${r.inv},"${r.desc}",${r.amt},${r.rate},${r.vatAmt}\n`;});
+    const blob = new Blob([csv],{type:'text/csv'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`VAT_Reconciliation_${document.getElementById('periodFrom').value||'export'}.csv`;
+    a.click();
+    showToast('✓ Export downloaded');
+  }
+
+  function showToast(msg) {
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2500);
+  }
+
+  recalculate();
+</script>
+</body>
+</html>
